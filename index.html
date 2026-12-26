@@ -213,13 +213,28 @@ function render(){
 function renderTabs(){
  const dates=[...new Set(entries.map(x=>x.data_operacao))].sort((a,b)=>b.localeCompare(a));
  $("tabs").innerHTML=`<button class="${selectedDate==="TODOS"?"active":""}" data-date="TODOS">TOTAL</button>`+dates.map(d=>`<button class="${selectedDate===d?"active":""}" data-date="${d}">${dateBR(d).slice(0,5)}</button>`).join("");
- $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{selectedDate=b.dataset.date;$("dataFiltro").value=selectedDate==="TODOS"?"":selectedDate;$("editData").value=selectedDate==="TODOS"?new Date().toISOString().slice(0,10):selectedDate;renderTabs();render();});
+ $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{selectedDate=b.dataset.date;$("dataFiltro").value=selectedDate==="TODOS"?"":selectedDate;$("editData").value=selectedDate==="TODOS"?new Date().toISOString().slice(0,10):selectedDate;renderTabs();render();renderAdmin();});
 }
 function renderAdmin(){
- $("adminRows").innerHTML=entries.slice().sort((a,b)=>b.data_operacao.localeCompare(a.data_operacao)).map(x=>{
-  const city=MUNICIPIOS.find(m=>String(m.id)===String(x.municipio_id));
-  return `<tr><td>${escapeHtml(city?.nome||"Município removido")}</td><td>${dateBR(x.data_operacao)}</td><td>${x.beneficiarios??"—"}</td><td>${x.fiscalizacoes??"—"}</td><td>${x.descumprimentos??"—"}</td><td>${x.recapturados??"—"}</td><td><button class="secondary" onclick="editEntry(${x.id})">Editar</button> <button class="secondary" onclick="deleteEntry(${x.id})">Excluir</button></td></tr>`;
- }).join("");
+ // Na visão TOTAL, exibe uma única linha por município com os indicadores somados.
+ // Ao selecionar uma data nas abas superiores, exibe somente o lançamento daquele dia,
+ // permitindo editar ou excluir o registro diário sem confundir o acumulado.
+ let rows=[];
+ if(selectedDate==="TODOS"){
+  rows=MUNICIPIOS.map(m=>{
+   const records=entries.filter(x=>String(x.municipio_id)===String(m.id));
+   if(!records.length)return null;
+   const latest=records.slice().sort((a,b)=>b.data_operacao.localeCompare(a.data_operacao))[0];
+   return {municipio:m.nome,data:"Acumulado",benef:latestBase(m.id),fisc:sum(records,"fiscalizacoes"),desc:sum(records,"descumprimentos"),rec:sum(records,"recapturados"),actions:'<small>Selecione um dia nas abas acima para editar</small>'};
+  }).filter(Boolean);
+ }else{
+  rows=entries.filter(x=>x.data_operacao===selectedDate).map(x=>{
+   const city=MUNICIPIOS.find(m=>String(m.id)===String(x.municipio_id));
+   return {municipio:city?.nome||"Município removido",data:dateBR(x.data_operacao),benef:x.beneficiarios??"—",fisc:x.fiscalizacoes??"—",desc:x.descumprimentos??"—",rec:x.recapturados??"—",actions:`<button class="secondary" onclick="editEntry(${x.id})">Editar</button> <button class="secondary" onclick="deleteEntry(${x.id})">Excluir</button>`};
+  }).sort((a,b)=>a.municipio.localeCompare(b.municipio,"pt-BR"));
+ }
+ $("adminRows").innerHTML=rows.map(x=>`<tr><td>${escapeHtml(x.municipio)}</td><td>${x.data}</td><td>${x.benef}</td><td>${fmt(x.fisc)}</td><td>${fmt(x.desc)}</td><td>${fmt(x.rec)}</td><td>${x.actions}</td></tr>`).join("");
+ if(!rows.length)$("adminRows").innerHTML=`<tr><td colspan="7">Nenhum lançamento nesta visualização.</td></tr>`;
  $("municipioRows").innerHTML=MUNICIPIOS.map(m=>`<tr><td>${escapeHtml(m.nome)}</td><td><button class="secondary" onclick="renameMunicipio(${m.id})">Renomear</button> <button class="secondary" onclick="removeMunicipio(${m.id})">Apagar</button></td></tr>`).join("");
 }
 async function addMunicipio(){
@@ -277,7 +292,7 @@ async function saveEntry(){
  }catch(e){alert("Erro ao salvar lançamento: "+e.message);}
 }
 $("dataFiltro").value="";$("editData").value=new Date().toISOString().slice(0,10);
-$("dataFiltro").onchange=e=>{selectedDate=e.target.value||"TODOS";renderTabs();render();};
+$("dataFiltro").onchange=e=>{selectedDate=e.target.value||"TODOS";renderTabs();render();renderAdmin();};
 $("openAdmin").onclick=()=>{$("loginModal").classList.remove("hidden");$("password").value="";$("password").focus();};
 $("cancelLogin").onclick=()=>$("loginModal").classList.add("hidden");
 $("login").onclick=()=>{if($("password").value==="admin33"){$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
