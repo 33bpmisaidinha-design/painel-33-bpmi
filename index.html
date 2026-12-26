@@ -115,7 +115,7 @@ const percent=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFracti
 const sum=(arr,key)=>arr.reduce((s,x)=>s+(Number(x[key])||0),0);
 let MUNICIPIOS=[];
 let entries=[];
-let selectedDate=new Date().toISOString().slice(0,10);
+let selectedDate="TODOS";
 let editingId=null;
 const metricMap={benef:"beneficiarios",fisc:"fiscalizacoes",desc:"descumprimentos",rec:"recapturados"};
 
@@ -135,15 +135,17 @@ async function api(path, options={}){
   return body?JSON.parse(body):null;
 }
 function dateBR(d){return d?d.split("-").reverse().join("/"):"—";}
-function latestBase(cityId){
-  const a=entries.filter(x=>x.municipio_id===cityId&&x.beneficiarios!==null).sort((x,y)=>y.data_operacao.localeCompare(x.data_operacao));
+function latestBase(cityId, throughDate=null){
+  const a=entries.filter(x=>String(x.municipio_id)===String(cityId)&&x.beneficiarios!==null&&(!throughDate||x.data_operacao<=throughDate)).sort((x,y)=>y.data_operacao.localeCompare(x.data_operacao));
   return a.length?Number(a[0].beneficiarios):0;
 }
 function cityRows(cityId){
   const cities=cityId==="Todos"?MUNICIPIOS:MUNICIPIOS.filter(m=>String(m.id)===String(cityId));
   return cities.map(m=>{
-    const records=entries.filter(x=>String(x.municipio_id)===String(m.id));
-    return {id:m.id,municipio:m.nome,benef:latestBase(m.id),fisc:sum(records,"fiscalizacoes"),desc:sum(records,"descumprimentos"),rec:sum(records,"recapturados"),has:records.length>0};
+    const all=entries.filter(x=>String(x.municipio_id)===String(m.id));
+    const records=selectedDate==="TODOS"?all:all.filter(x=>x.data_operacao===selectedDate);
+    const base=selectedDate==="TODOS"?latestBase(m.id):latestBase(m.id,selectedDate);
+    return {id:m.id,municipio:m.nome,benef:base,fisc:sum(records,"fiscalizacoes"),desc:sum(records,"descumprimentos"),rec:sum(records,"recapturados"),has:records.length>0};
   });
 }
 async function loadData(){
@@ -203,16 +205,15 @@ function render(){
  $("scopeText").textContent=selected==="Todos"?"Todos os municípios":(MUNICIPIOS.find(m=>String(m.id)===String(selected))?.nome||"Município");
  $("benefTotal").textContent=fmt(base);$("fiscTotal").textContent=fmt(fisc);$("descTotal").textContent=fmt(desc);$("recTotal").textContent=fmt(rec);
  $("fiscPct").textContent=percent(pct(fisc,base))+" da base";$("descPct").textContent=percent(pct(desc,base))+" da base";$("recPct").textContent=percent(pct(rec,base))+" da base";
- $("periodo").textContent="Data selecionada: "+dateBR(selectedDate);
+ $("periodo").textContent=selectedDate==="TODOS"?"Resultado acumulado de todos os dias":"Resultado do dia: "+dateBR(selectedDate);
  $("ranking").innerHTML=rows.map(r=>{const p=pct(r.fisc,r.benef),color=p<50?"var(--red)":p<80?"var(--yellow)":p<100?"var(--blue)":"var(--green)";return `<tr><td>${escapeHtml(r.municipio)}</td><td>${fmt(r.fisc)}</td><td><div class="barline"><i style="width:${Math.min(p/157*100,100)}%;background:${color}"></i></div><small>${percent(p)}</small></td><td><span class="status">${r.has?"Com lançamento":"Sem lançamento"}</span></td></tr>`;}).join("");
  $("details").innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.municipio)}</td><td>${r.benef?fmt(r.benef):"—"}</td><td>${r.has?fmt(r.fisc):"—"}</td><td>${r.has?fmt(r.desc):"—"}</td><td>${r.has?fmt(r.rec):"—"}</td><td>${r.benef?percent(pct(r.fisc,r.benef)):"—"}</td><td><span class="status">${r.has?"Parcial":"Sem lançamento"}</span></td></tr>`).join("");
  renderAdmin();drawDailyChart();
 }
 function renderTabs(){
- const dates=[...new Set(entries.map(x=>x.data_operacao))].sort();
- if(!dates.includes(selectedDate))dates.unshift(selectedDate);
- $("tabs").innerHTML=`<button class="active" data-date="TODOS">TOTAL</button>`+dates.map(d=>`<button class="${selectedDate===d?"active":""}" data-date="${d}">${dateBR(d).slice(0,5)}</button>`).join("");
- $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{selectedDate=b.dataset.date==="TODOS"?new Date().toISOString().slice(0,10):b.dataset.date;$("dataFiltro").value=selectedDate;renderTabs();render();});
+ const dates=[...new Set(entries.map(x=>x.data_operacao))].sort((a,b)=>b.localeCompare(a));
+ $("tabs").innerHTML=`<button class="${selectedDate==="TODOS"?"active":""}" data-date="TODOS">TOTAL</button>`+dates.map(d=>`<button class="${selectedDate===d?"active":""}" data-date="${d}">${dateBR(d).slice(0,5)}</button>`).join("");
+ $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{selectedDate=b.dataset.date;$("dataFiltro").value=selectedDate==="TODOS"?"":selectedDate;$("editData").value=selectedDate==="TODOS"?new Date().toISOString().slice(0,10):selectedDate;renderTabs();render();});
 }
 function renderAdmin(){
  $("adminRows").innerHTML=entries.slice().sort((a,b)=>b.data_operacao.localeCompare(a.data_operacao)).map(x=>{
@@ -275,8 +276,8 @@ async function saveEntry(){
   selectedDate=data_operacao;$("dataFiltro").value=data_operacao;clearForm();await loadData();alert("Lançamento salvo e sincronizado com o Supabase.");
  }catch(e){alert("Erro ao salvar lançamento: "+e.message);}
 }
-$("dataFiltro").value=selectedDate;$("editData").value=selectedDate;
-$("dataFiltro").onchange=e=>{selectedDate=e.target.value;renderTabs();render();};
+$("dataFiltro").value="";$("editData").value=new Date().toISOString().slice(0,10);
+$("dataFiltro").onchange=e=>{selectedDate=e.target.value||"TODOS";renderTabs();render();};
 $("openAdmin").onclick=()=>{$("loginModal").classList.remove("hidden");$("password").value="";$("password").focus();};
 $("cancelLogin").onclick=()=>$("loginModal").classList.add("hidden");
 $("login").onclick=()=>{if($("password").value==="admin33"){$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
