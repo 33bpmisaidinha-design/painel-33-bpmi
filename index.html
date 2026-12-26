@@ -82,15 +82,20 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
   <section class="section"><h2>Fiscalizações por município</h2><p>Comparativo por quantidade e percentual sobre a base mais recente.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Fiscalizações</th><th>Percentual / base</th><th>Indicador</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
   <section class="section"><h2>Indicadores detalhados</h2><p>Dados sincronizados com o banco de dados.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Benef.</th><th>Fiscaliz.</th><th>Descumpr.</th><th>Recapt.</th><th>Fiscaliz. / base</th><th>Lançamento</th></tr></thead><tbody id="details"></tbody></table></div></section>
   <section class="section hidden" id="adminPanel">
-    <div class="admin-head"><div><h2>Administração — lançamentos</h2><p>Cadastre municípios e salve os lançamentos no banco compartilhado.</p></div><div class="admin-tools"><button class="secondary" id="manageMunicipios">Municípios</button><button class="secondary" id="closeAdmin">Fechar</button></div></div>
-    <div class="section hidden" id="municipioManager" style="margin:0 0 16px">
-      <h2>Gerenciar municípios</h2><p>Adicione, renomeie ou exclua municípios. A exclusão também remove seus lançamentos.</p>
-      <div class="municipio-tools"><input id="newMunicipio" placeholder="Nome do novo município"><button class="primary" id="addMunicipio">Adicionar</button></div>
+    <div class="admin-head"><div><h2>Administração</h2><p>Cadastre os municípios separadamente e registre os lançamentos por data.</p></div><div class="admin-tools"><button class="secondary" id="closeAdmin">Fechar</button></div></div>
+    <div class="admin-tools" style="margin:0 0 16px">
+      <button class="primary" id="tabMunicipios" type="button">Cadastro de municípios</button>
+      <button class="secondary" id="tabLancamentos" type="button">Lançamentos</button>
+    </div>
+    <div id="adminViewMunicipios">
+      <h2>Cadastro de municípios</h2><p>Adicione, renomeie ou exclua municípios. Ao renomear, os lançamentos vinculados são preservados.</p>
+      <div class="municipio-tools"><input id="newMunicipio" placeholder="Nome do novo município"><button class="primary" id="addMunicipio">Adicionar município</button></div>
       <div class="table-wrap"><table><thead><tr><th>Município</th><th>Ação</th></tr></thead><tbody id="municipioRows"></tbody></table></div>
     </div>
+    <div id="adminViewLancamentos" class="hidden">
+      <h2>Lançamentos por município e data</h2><p>Selecione um município e a data correspondente. Um novo dia cria outro registro; na mesma data, o lançamento substitui o anterior.</p>
     <div class="admin-grid">
       <label>Município<select id="editMunicipio"></select></label><label>Data<input type="date" id="editData"></label>
-      <label>Beneficiários (base)<input type="number" min="0" id="editBenef" placeholder="Ex.: 120"></label>
       <label>Fiscalizações<input type="number" min="0" id="editFisc" placeholder="Deixe vazio se não lançado"></label>
       <label>Descumprimentos<input type="number" min="0" id="editDesc" placeholder="Deixe vazio se não lançado"></label>
       <label>Recapturados<input type="number" min="0" id="editRec" placeholder="Deixe vazio se não lançado"></label>
@@ -98,6 +103,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
     <div class="actions"><button class="primary" id="saveEntry">Salvar lançamento</button><button class="secondary" id="clearForm">Limpar campos</button></div>
     <p class="note">A senha ADM controla somente a abertura desta área no HTML. As permissões do banco foram configuradas separadamente conforme solicitado.</p>
     <div class="table-wrap"><table><thead><tr><th>Município</th><th>Data</th><th>Benef.</th><th>Fiscaliz.</th><th>Desc.</th><th>Recapt.</th><th>Ação</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+    </div>
   </section>
 </main>
 <footer>33º BPM/I · Painel conectado ao Supabase</footer>
@@ -260,11 +266,11 @@ async function removeMunicipio(id){
   await loadData();alert("Município e lançamentos excluídos.");
  }catch(e){alert("Erro ao excluir município: "+e.message);}
 }
-function clearForm(){editingId=null;["editBenef","editFisc","editDesc","editRec"].forEach(id=>$(id).value="");$("saveEntry").textContent="Salvar lançamento";}
+function clearForm(){editingId=null;["editFisc","editDesc","editRec"].forEach(id=>$(id).value="");$("saveEntry").textContent="Salvar lançamento";}
 function editEntry(id){
  const x=entries.find(e=>Number(e.id)===Number(id));if(!x)return;
  editingId=x.id;$("editMunicipio").value=String(x.municipio_id);$("editData").value=x.data_operacao;
- $("editBenef").value=x.beneficiarios??"";$("editFisc").value=x.fiscalizacoes??"";$("editDesc").value=x.descumprimentos??"";$("editRec").value=x.recapturados??"";
+$("editFisc").value=x.fiscalizacoes??"";$("editDesc").value=x.descumprimentos??"";$("editRec").value=x.recapturados??"";
  $("saveEntry").textContent="Atualizar lançamento";window.scrollTo({top:$("adminPanel").offsetTop,behavior:"smooth"});
 }
 async function deleteEntry(id){
@@ -276,7 +282,7 @@ async function saveEntry(){
  const municipio_id=Number($("editMunicipio").value),data_operacao=$("editData").value;
  if(!municipio_id){alert("Cadastre ou selecione um município.");return;}
  if(!data_operacao){alert("Informe a data.");return;}
- const raw={beneficiarios:$("editBenef").value,fiscalizacoes:$("editFisc").value,descumprimentos:$("editDesc").value,recapturados:$("editRec").value};
+ const raw={fiscalizacoes:$("editFisc").value,descumprimentos:$("editDesc").value,recapturados:$("editRec").value};
  const payload={municipio_id,data_operacao};
  for(const [k,v] of Object.entries(raw)){
   if(v!==""&&(!Number.isInteger(Number(v))||Number(v)<0)){alert("Informe números inteiros iguais ou maiores que zero.");return;}
@@ -295,9 +301,11 @@ $("dataFiltro").value="";$("editData").value=new Date().toISOString().slice(0,10
 $("dataFiltro").onchange=e=>{selectedDate=e.target.value||"TODOS";renderTabs();render();renderAdmin();};
 $("openAdmin").onclick=()=>{$("loginModal").classList.remove("hidden");$("password").value="";$("password").focus();};
 $("cancelLogin").onclick=()=>$("loginModal").classList.add("hidden");
-$("login").onclick=()=>{if($("password").value==="admin33"){$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
+$("login").onclick=()=>{if($("password").value==="admin33"){$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";$("tabLancamentos").click();renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("login").click();});
-$("manageMunicipios").onclick=()=>{$("municipioManager").classList.toggle("hidden");renderAdmin();};
+
+$("tabMunicipios").onclick=()=>{ $("adminViewMunicipios").classList.remove("hidden"); $("adminViewLancamentos").classList.add("hidden"); $("tabMunicipios").className="primary"; $("tabLancamentos").className="secondary"; renderAdmin(); };
+$("tabLancamentos").onclick=()=>{ $("adminViewLancamentos").classList.remove("hidden"); $("adminViewMunicipios").classList.add("hidden"); $("tabLancamentos").className="primary"; $("tabMunicipios").className="secondary"; refreshMunicipioOptions(); renderAdmin(); };
 $("addMunicipio").onclick=addMunicipio;$("closeAdmin").onclick=()=>$("adminPanel").classList.add("hidden");
 $("clearForm").onclick=clearForm;$("saveEntry").onclick=saveEntry;
 $("municipioFiltro").onchange=render;$("chartMetric").onchange=drawDailyChart;
