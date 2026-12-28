@@ -80,7 +80,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
     <p class="note">— indica que não houve lançamento daquele indicador na data.</p>
   </section>
   <section class="section"><h2>Fiscalizações por município</h2><p>Comparativo por quantidade e percentual sobre a base mais recente.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Fiscalizações</th><th>Percentual / base</th><th>Indicador</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
-  <section class="section"><h2>Indicadores detalhados</h2><p>Dados sincronizados com o banco de dados.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Benef.</th><th>Fiscaliz.</th><th>Descumpr.</th><th>Recapt.</th><th>Fiscaliz. / base</th><th>Lançamento</th></tr></thead><tbody id="details"></tbody></table></div></section>
+  <section class="section"><h2>Indicadores detalhados</h2><p>Dados sincronizados com o banco de dados.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Benef.</th><th>Fiscaliz.</th><th>Descumpr.</th><th>Recapt.</th><th>Fiscaliz. / base</th><th>Lançamento</th><th>Ação</th></tr></thead><tbody id="details"></tbody></table></div></section>
   <section class="section hidden" id="adminPanel">
     <div class="admin-head"><div><h2>Administração</h2><p>Cadastre os municípios separadamente e registre os lançamentos por data.</p></div><div class="admin-tools"><button class="secondary" id="closeAdmin">Fechar</button></div></div>
     <div class="admin-tools" style="margin:0 0 16px">
@@ -89,8 +89,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
     </div>
     <div id="adminViewMunicipios">
       <h2>Cadastro de municípios</h2><p>Adicione, renomeie ou exclua municípios. Ao renomear, os lançamentos vinculados são preservados.</p>
-      <div class="municipio-tools"><input id="newMunicipio" placeholder="Nome do novo município"><button class="primary" id="addMunicipio">Adicionar município</button></div>
-      <div class="table-wrap"><table><thead><tr><th>Município</th><th>Ação</th></tr></thead><tbody id="municipioRows"></tbody></table></div>
+      <div class="admin-grid">
+        <label>Nome do município<input id="newMunicipio" placeholder="Nome do município"></label>
+        <label>Beneficiários (base)<input id="newBeneficiarios" type="number" min="0" step="1" placeholder="Quantidade de beneficiários"></label>
+      </div>
+      <div class="actions"><button class="primary" id="addMunicipio">Cadastrar município</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Município</th><th>Beneficiários</th><th>Ação</th></tr></thead><tbody id="municipioRows"></tbody></table></div>
     </div>
     <div id="adminViewLancamentos" class="hidden">
       <h2>Lançamentos por município e data</h2><p>Selecione um município e a data correspondente. Um novo dia cria outro registro; na mesma data, o lançamento substitui o anterior.</p>
@@ -123,6 +127,7 @@ let MUNICIPIOS=[];
 let entries=[];
 let selectedDate="TODOS";
 let editingId=null;
+let adminLoggedIn=false;
 const metricMap={benef:"beneficiarios",fisc:"fiscalizacoes",desc:"descumprimentos",rec:"recapturados"};
 
 async function api(path, options={}){
@@ -143,7 +148,7 @@ async function api(path, options={}){
 function dateBR(d){return d?d.split("-").reverse().join("/"):"—";}
 function latestBase(cityId, throughDate=null){
   const a=entries.filter(x=>String(x.municipio_id)===String(cityId)&&x.beneficiarios!==null&&(!throughDate||x.data_operacao<=throughDate)).sort((x,y)=>y.data_operacao.localeCompare(x.data_operacao));
-  return a.length?Number(a[0].beneficiarios):0;
+  return Number(MUNICIPIOS.find(m=>String(m.id)===String(cityId))?.beneficiarios)||0;
 }
 function cityRows(cityId){
   const cities=cityId==="Todos"?MUNICIPIOS:MUNICIPIOS.filter(m=>String(m.id)===String(cityId));
@@ -158,7 +163,7 @@ async function loadData(){
   $("lastUpdate").textContent="Sincronizando...";
   try{
     const [cities,launches]=await Promise.all([
-      api("municipios?select=id,nome,ativo&ativo=eq.true&order=nome.asc"),
+      api("municipios?select=id,nome,ativo,beneficiarios&ativo=eq.true&order=nome.asc"),
       api("lancamentos?select=*&order=data_operacao.asc")
     ]);
     MUNICIPIOS=cities||[];
@@ -213,8 +218,48 @@ function render(){
  $("fiscPct").textContent=percent(pct(fisc,base))+" da base";$("descPct").textContent=percent(pct(desc,base))+" da base";$("recPct").textContent=percent(pct(rec,base))+" da base";
  $("periodo").textContent=selectedDate==="TODOS"?"Resultado acumulado de todos os dias":"Resultado do dia: "+dateBR(selectedDate);
  $("ranking").innerHTML=rows.map(r=>{const p=pct(r.fisc,r.benef),color=p<50?"var(--red)":p<80?"var(--yellow)":p<100?"var(--blue)":"var(--green)";return `<tr><td>${escapeHtml(r.municipio)}</td><td>${fmt(r.fisc)}</td><td><div class="barline"><i style="width:${Math.min(p/157*100,100)}%;background:${color}"></i></div><small>${percent(p)}</small></td><td><span class="status">${r.has?"Com lançamento":"Sem lançamento"}</span></td></tr>`;}).join("");
- $("details").innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.municipio)}</td><td>${r.benef?fmt(r.benef):"—"}</td><td>${r.has?fmt(r.fisc):"—"}</td><td>${r.has?fmt(r.desc):"—"}</td><td>${r.has?fmt(r.rec):"—"}</td><td>${r.benef?percent(pct(r.fisc,r.benef)):"—"}</td><td><span class="status">${r.has?"Parcial":"Sem lançamento"}</span></td></tr>`).join("");
+ $("details").innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.municipio)}</td><td>${r.benef?fmt(r.benef):"—"}</td><td>${r.has?fmt(r.fisc):"—"}</td><td>${r.has?fmt(r.desc):"—"}</td><td>${r.has?fmt(r.rec):"—"}</td><td>${r.benef?percent(pct(r.fisc,r.benef)):"—"}</td><td><span class="status">${r.has?"Parcial":"Sem lançamento"}</span></td><td>${adminLoggedIn?`<button class="secondary admin-small" onclick="editMunicipioTotals(${r.id})">Editar</button>`:"—"}</td></tr>`).join("");
  renderAdmin();drawDailyChart();
+}
+async function editMunicipioTotals(cityId){
+ const city=MUNICIPIOS.find(m=>String(m.id)===String(cityId));if(!city)return;
+ const records=entries.filter(x=>String(x.municipio_id)===String(cityId)).sort((a,b)=>a.data_operacao.localeCompare(b.data_operacao));
+ if(!records.length){alert("Este município ainda não possui lançamentos diários. Faça o primeiro lançamento na aba Lançamentos.");return;}
+ const current={fisc:sum(records,"fiscalizacoes"),desc:sum(records,"descumprimentos"),rec:sum(records,"recapturados")};
+ const ask=(label,value)=>prompt("Novo total acumulado de "+label+" para "+city.nome+":",String(value));
+ const vF=ask("Fiscalizações",current.fisc);if(vF===null)return;
+ const vD=ask("Descumprimentos",current.desc);if(vD===null)return;
+ const vR=ask("Recapturados",current.rec);if(vR===null)return;
+ const desired={fisc:Number(vF),desc:Number(vD),rec:Number(vR)};
+ for(const [k,v] of Object.entries(desired)){if(!Number.isInteger(v)||v<0){alert("Informe somente números inteiros iguais ou maiores que zero.");return;}}
+ const fields={fisc:"fiscalizacoes",desc:"descumprimentos",rec:"recapturados"};
+ try{
+  for(const [short,field] of Object.entries(fields)){
+   let delta=desired[short]-current[short];
+   if(delta===0)continue;
+   // Ajusta a diferença a partir do lançamento mais recente. Se a redução
+   // superar o valor do último dia, distribui a redução pelos dias anteriores,
+   // sem deixar nenhum lançamento negativo.
+   const ordered=records.slice().sort((a,b)=>b.data_operacao.localeCompare(a.data_operacao));
+   if(delta>0){
+    const target=ordered[0];
+    await api("lancamentos?id=eq."+target.id,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({[field]:(Number(target[field])||0)+delta})});
+   }else{
+    let reduction=-delta;
+    for(const row of ordered){
+     if(reduction<=0)break;
+     const old=Number(row[field])||0;
+     const take=Math.min(old,reduction);
+     if(take>0){
+      await api("lancamentos?id=eq."+row.id,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({[field]:old-take})});
+      reduction-=take;
+     }
+    }
+    if(reduction>0)throw new Error("Não foi possível reduzir o total sem deixar lançamentos negativos.");
+   }
+  }
+  await loadData();alert("Totais atualizados. O histórico diário foi ajustado e as porcentagens foram recalculadas automaticamente.");
+ }catch(e){alert("Erro ao ajustar os totais: "+e.message+" Atualize os dados e confira os lançamentos.");}
 }
 function renderTabs(){
  const dates=[...new Set(entries.map(x=>x.data_operacao))].sort((a,b)=>b.localeCompare(a));
@@ -241,14 +286,24 @@ function renderAdmin(){
  }
  $("adminRows").innerHTML=rows.map(x=>`<tr><td>${escapeHtml(x.municipio)}</td><td>${x.data}</td><td>${x.benef}</td><td>${fmt(x.fisc)}</td><td>${fmt(x.desc)}</td><td>${fmt(x.rec)}</td><td>${x.actions}</td></tr>`).join("");
  if(!rows.length)$("adminRows").innerHTML=`<tr><td colspan="7">Nenhum lançamento nesta visualização.</td></tr>`;
- $("municipioRows").innerHTML=MUNICIPIOS.map(m=>`<tr><td>${escapeHtml(m.nome)}</td><td><button class="secondary" onclick="renameMunicipio(${m.id})">Renomear</button> <button class="secondary" onclick="removeMunicipio(${m.id})">Apagar</button></td></tr>`).join("");
+ $("municipioRows").innerHTML=MUNICIPIOS.map(m=>`<tr><td>${escapeHtml(m.nome)}</td><td>${fmt(m.beneficiarios||0)}</td><td><button class="secondary" onclick="editBeneficiarios(${m.id})">Alterar base</button> <button class="secondary" onclick="renameMunicipio(${m.id})">Renomear</button> <button class="secondary" onclick="removeMunicipio(${m.id})">Apagar</button></td></tr>`).join("");
 }
 async function addMunicipio(){
  const nome=$("newMunicipio").value.trim().replace(/\s+/g," ");
+ const beneficiarios=$("newBeneficiarios").value.trim();
  if(!nome){alert("Digite o nome do município.");return;}
+ if(beneficiarios===""||!Number.isInteger(Number(beneficiarios))||Number(beneficiarios)<0){alert("Informe uma quantidade válida de beneficiários.");return;}
  if(MUNICIPIOS.some(m=>m.nome.toLocaleLowerCase("pt-BR")===nome.toLocaleLowerCase("pt-BR"))){alert("Esse município já está cadastrado.");return;}
- try{await api("municipios",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({nome,ativo:true})});$("newMunicipio").value="";await loadData();alert("Município cadastrado.");}
+ try{await api("municipios",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({nome,ativo:true,beneficiarios:Number(beneficiarios)})});$("newMunicipio").value="";$("newBeneficiarios").value="";await loadData();alert("Município cadastrado com a base de beneficiários.");}
  catch(e){alert("Erro ao cadastrar município: "+e.message);}
+}
+async function editBeneficiarios(id){
+ const m=MUNICIPIOS.find(x=>String(x.id)===String(id));if(!m)return;
+ const value=prompt("Informe a nova quantidade de beneficiários para "+m.nome+":",String(m.beneficiarios??0));
+ if(value===null)return;
+ if(value.trim()===""||!Number.isInteger(Number(value))||Number(value)<0){alert("Quantidade inválida.");return;}
+ try{await api("municipios?id=eq."+id,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({beneficiarios:Number(value)})});await loadData();alert("Base de beneficiários atualizada.");}
+ catch(e){alert("Erro ao atualizar beneficiários: "+e.message);}
 }
 async function renameMunicipio(id){
  const m=MUNICIPIOS.find(x=>x.id===id);if(!m)return;
@@ -301,12 +356,12 @@ $("dataFiltro").value="";$("editData").value=new Date().toISOString().slice(0,10
 $("dataFiltro").onchange=e=>{selectedDate=e.target.value||"TODOS";renderTabs();render();renderAdmin();};
 $("openAdmin").onclick=()=>{$("loginModal").classList.remove("hidden");$("password").value="";$("password").focus();};
 $("cancelLogin").onclick=()=>$("loginModal").classList.add("hidden");
-$("login").onclick=()=>{if($("password").value==="admin33"){$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";$("tabLancamentos").click();renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
+$("login").onclick=()=>{if($("password").value==="admin33"){adminLoggedIn=true;$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";$("tabLancamentos").click();renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("login").click();});
 
 $("tabMunicipios").onclick=()=>{ $("adminViewMunicipios").classList.remove("hidden"); $("adminViewLancamentos").classList.add("hidden"); $("tabMunicipios").className="primary"; $("tabLancamentos").className="secondary"; renderAdmin(); };
 $("tabLancamentos").onclick=()=>{ $("adminViewLancamentos").classList.remove("hidden"); $("adminViewMunicipios").classList.add("hidden"); $("tabLancamentos").className="primary"; $("tabMunicipios").className="secondary"; refreshMunicipioOptions(); renderAdmin(); };
-$("addMunicipio").onclick=addMunicipio;$("closeAdmin").onclick=()=>$("adminPanel").classList.add("hidden");
+$("addMunicipio").onclick=addMunicipio;$("closeAdmin").onclick=()=>{$("adminPanel").classList.add("hidden");adminLoggedIn=false;render();};
 $("clearForm").onclick=clearForm;$("saveEntry").onclick=saveEntry;
 $("municipioFiltro").onchange=render;$("chartMetric").onchange=drawDailyChart;
 $("refreshData").onclick=loadData;$("printPdf").onclick=()=>window.print();
