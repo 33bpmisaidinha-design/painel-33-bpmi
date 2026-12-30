@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101b2d">
+<title>33º BPM/I | Controle de Saída Temporária</title>
+<style>
+:root{--bg:#0d1727;--panel:#1a2940;--panel2:#20334d;--line:#34465e;--text:#edf3fb;--muted:#aebbd0;--gold:#e5c77a;--green:#55c99b;--yellow:#f0bd55;--red:#ef8297;--blue:#79b9f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,Helvetica,sans-serif}
+header{padding:22px 18px 18px;background:linear-gradient(120deg,#1a2b45,#101b2d);border-bottom:4px solid var(--gold)}
+.brand{color:var(--gold);font-size:13px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase}
+h1{font-size:24px;margin:9px 0 6px}header p{margin:0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:18px}
+.toolbar{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:16px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+select,input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:12px;background:var(--panel2);color:var(--text);min-width:0}
+button{cursor:pointer;font-weight:bold}button.primary{background:var(--gold);color:#182338;border-color:var(--gold)}button.secondary{background:var(--panel2)}
+button:active{transform:scale(.98)}
+.top-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.top-actions button{padding:11px 12px;font-size:13px}
+.admin-small{padding:9px 13px!important;font-size:12px!important;min-width:52px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 0 12px;margin-bottom:12px}.tabs button{white-space:nowrap;min-width:76px}.tabs button.active{background:var(--gold);color:#172338;border-color:var(--gold)}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:8px 0 20px}
+h2{font-size:21px;margin:18px 0 5px}.sub{color:var(--muted);margin:0 0 14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.section{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px}
+.card span{display:block;color:var(--muted);font-size:14px}.card strong{display:block;font-size:34px;margin:12px 0 5px}.card small{color:var(--muted)}
+.gold{color:var(--gold)}.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}
+.note{color:var(--muted);line-height:1.5;font-size:13px;margin:14px 0 20px}
+.section{margin-top:16px}.section h2{margin:0 0 5px}.section p{color:var(--muted);margin:0 0 15px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #2d4058;white-space:nowrap}th{color:var(--muted);font-weight:normal;font-size:13px}
+.status{display:inline-block;border-radius:7px;padding:6px 9px;background:#514324;color:#f4d887;font-size:12px}
+.barline{height:10px;background:#30445b;border-radius:20px;overflow:hidden;min-width:100px}.barline i{display:block;height:100%;border-radius:20px;background:var(--green)}
+.chart-controls,.municipio-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.chart-controls select{min-width:190px}
+.chart-scroll{overflow-x:auto}#dailyChart{display:block;width:100%;min-width:560px;height:270px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin:12px 0}.legend span{display:flex;align-items:center;gap:7px}.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.admin-tools,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.municipio-tools input{flex:1;min-width:150px}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.admin-grid label{margin:0}.admin-grid input,.admin-grid select{width:100%;margin-top:6px}
+.comparison-chart{display:grid;gap:14px;margin:18px 0}.compare-metric{padding:14px;border:1px solid #34465e;border-radius:12px;background:rgba(255,255,255,.03)}.compare-metric strong{display:block;margin-bottom:8px}.compare-bars{display:grid;grid-template-columns:100px 1fr 48px;gap:8px;align-items:center;margin:7px 0}.compare-track{height:13px;background:#26364d;border-radius:20px;overflow:hidden}.compare-fill{height:100%;border-radius:20px}.compare-fill.a{background:#d8b65d}.compare-fill.b{background:#59c9a2}.compare-direction{font-weight:700;margin-top:8px}.comparison-page{max-width:1100px;margin:24px auto;padding:22px;background:var(--panel,#fff);border:1px solid #d8dee8;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.08)}.comparison-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}.danger{background:#7f2632;color:#fff;border:1px solid #a94b57}.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modalbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.modalbox input{width:100%;margin:8px 0 12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:700px){main{padding:14px}.toolbar{grid-template-columns:1fr 1fr}.top-actions{grid-column:1/-1;justify-content:space-between}.top-actions button{flex:1}.top-actions .admin-small{flex:0 0 52px}.cards{grid-template-columns:repeat(2,1fr)}.card{padding:14px}.card strong{font-size:29px}h1{font-size:21px}.admin-grid{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#111}header,.card,.section{background:#fff;color:#111;border-color:#bbb}header p,.sub,.note,.meta,th{color:#444}.top-actions,.toolbar,.tabs,#adminPanel,footer{display:none!important}.card span,.card small{color:#444}.card strong{color:#111!important}.section{break-inside:avoid}table{min-width:0}th,td{color:#111;border-color:#ccc}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Polícia Militar do Estado de São Paulo</div>
+  <h1>33º BPM/I — Painel Operacional</h1>
+  <p>Controle de Saída Temporária</p>
+</header>
+<main>
+  <div class="toolbar">
+    <div><label for="operacaoFiltro">Operação</label><select id="operacaoFiltro"></select></div>
+    <div><label for="municipioFiltro">Município</label><select id="municipioFiltro"><option value="Todos">Todos os municípios</option></select></div>
+    <div><label for="dataFiltro">Data do lançamento</label><input type="date" id="dataFiltro"></div>
+    <div class="top-actions">
+      <button class="primary" id="refreshData">Atualizar dados</button>
+      <button class="secondary" id="openHistory">Histórico de operações</button>
+      <button class="secondary" id="printPdf">Imprimir / salvar PDF</button>
+      <button class="secondary" id="backupData">Salvar dados</button>
+      <button class="primary admin-small" id="openAdmin">ADM</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="meta"><span id="periodo">Consulta dos lançamentos</span><span id="lastUpdate">Conectando ao banco...</span></div>
+  <h2>Resultado acumulado</h2>
+  <p class="sub" id="scopeText">Todos os municípios</p>
+  <div class="cards">
+    <div class="card"><span>Beneficiários</span><strong class="gold" id="benefTotal">0</strong><small>Base cadastrada mais recente</small></div>
+    <div class="card"><span>Fiscalizações</span><strong class="green" id="fiscTotal">0</strong><small id="fiscPct">0,0% da base</small></div>
+    <div class="card"><span>Descumprimentos</span><strong class="yellow" id="descTotal">0</strong><small id="descPct">0,0% da base</small></div>
+    <div class="card"><span>Recapturados</span><strong class="red" id="recTotal">0</strong><small id="recPct">0,0% da base</small></div>
+  </div>
+  <p class="note">Percentuais = ocorrências do indicador ÷ base de beneficiários × 100. Fiscalizações repetidas podem fazer o percentual ultrapassar 100%. Campo sem lançamento é diferente de zero informado.</p>
+  <section class="section">
+    <h2>Evolução diária</h2><p>Fiscalizações, descumprimentos e recapturados por dia, conforme o município selecionado.</p>
+    <div class="chart-controls"><label style="margin:0">Indicador<select id="chartMetric"><option value="all">Todos os indicadores</option><option value="fisc">Fiscalizações</option><option value="desc">Descumprimentos</option><option value="rec">Recapturados</option></select></label></div>
+    <div class="legend"><span><i style="background:#55c99b"></i>Fiscalizações</span><span><i style="background:#f0bd55"></i>Descumprimentos</span><span><i style="background:#ef8297"></i>Recapturados</span></div>
+    <div class="chart-scroll"><canvas id="dailyChart" width="900" height="300"></canvas></div>
+    <p class="note">— indica que não houve lançamento daquele indicador na data.</p>
+  </section>
+  <section class="section"><h2>Fiscalizações por município</h2><p>Comparativo por quantidade e percentual sobre a base mais recente.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Fiscalizações</th><th>Percentual / base</th><th>Indicador</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
+  <section class="section"><h2>Indicadores detalhados</h2><p>Dados sincronizados com o banco de dados.</p><div class="table-wrap"><table><thead><tr><th>Município</th><th>Benef.</th><th>Fiscaliz.</th><th>Descumpr.</th><th>Recapt.</th><th>Fiscaliz. / base</th><th>Lançamento</th></tr></thead><tbody id="details"></tbody></table></div></section>
+  <section class="section hidden" id="adminPanel">
+    <div class="admin-head"><div><h2>Administração</h2><p>Gerencie municípios, lançamentos e o histórico de operações.</p></div><div class="admin-tools"><button class="secondary" id="closeAdmin">Fechar</button></div></div>
+    <div class="admin-tools" style="margin:0 0 16px">
+      <button class="primary" id="tabMunicipios" type="button">Cadastro de municípios</button>
+      <button class="secondary" id="tabLancamentos" type="button">Lançamentos</button>
+      <button class="secondary" id="tabOperacoes" type="button">Histórico de operações</button>
+    </div>
+    <div id="adminViewMunicipios">
+      <h2>Cadastro de municípios</h2><p>Adicione, renomeie ou exclua municípios. Ao renomear, os lançamentos vinculados são preservados.</p>
+      <div class="admin-grid">
+        <label>Nome do município<input id="newMunicipio" placeholder="Nome do município"></label>
+        <label>Beneficiários (base)<input id="newBeneficiarios" type="number" min="0" step="1" placeholder="Quantidade de beneficiários"></label>
+      </div>
+      <div class="actions"><button class="primary" id="addMunicipio">Cadastrar município</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Município</th><th>Beneficiários</th><th>Ação</th></tr></thead><tbody id="municipioRows"></tbody></table></div>
+    </div>
+    <div id="adminViewOperacoes" class="hidden">
+      <h2>Histórico de operações</h2>
+      <p>Crie uma operação para cada período divulgado. Cada operação terá seus próprios lançamentos e sua própria base de beneficiários.</p>
+      <div class="admin-grid">
+        <label>Nome da operação<input id="newOperacaoNome" placeholder="Ex.: Saída Temporária - Março 2027"></label>
+        <label>Ano<input id="newOperacaoAno" type="number" min="2026" step="1" placeholder="2027"></label>
+        <label>Mês<select id="newOperacaoMes"><option value="">Selecione o mês</option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
+      </div>
+      <div class="actions"><button class="primary" id="createOperacao">Criar operação</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Operação</th><th>Ano</th><th>Mês</th><th>Status</th><th>Ação</th></tr></thead><tbody id="operacaoRows"></tbody></table></div>
+      <div class="section" style="margin-top:18px">
+        <h2>Comparar operações</h2>
+        <p>Selecione duas operações para comparar os totais registrados em cada uma. A consulta é somente leitura e não altera os dados.</p>
+        <div class="admin-grid"><label>Primeira operação<select id="compareOperationA"></select></label><label>Segunda operação<select id="compareOperationB"></select></label></div>
+        <div class="actions"><button class="primary" id="runComparison" type="button">Comparar operações</button></div>
+        <p class="note" id="comparisonStatus" aria-live="polite"></p>
+        <div id="comparisonChart" class="comparison-chart"></div><div class="table-wrap"><table><thead><tr><th>Indicador</th><th id="comparisonHeadA">Operação 1</th><th id="comparisonHeadB">Operação 2</th><th>Diferença</th><th>Variação</th></tr></thead><tbody id="comparisonRows"><tr><td colspan="5">Selecione duas operações e toque em Comparar operações.</td></tr></tbody></table></div>
+      </div>
+    </div>
+    <div id="adminViewLancamentos" class="hidden">
+      <h2>Lançamentos por município e data</h2><p>Selecione um município e a data correspondente. Um novo dia cria outro registro; na mesma data, o lançamento substitui o anterior.</p>
+    <div class="admin-grid">
+      <label>Município<select id="editMunicipio"></select></label><label>Data<input type="date" id="editData"></label>
+      <label>Fiscalizações<input type="number" min="0" id="editFisc" placeholder="Deixe vazio se não lançado"></label>
+      <label>Descumprimentos<input type="number" min="0" id="editDesc" placeholder="Deixe vazio se não lançado"></label>
+      <label>Recapturados<input type="number" min="0" id="editRec" placeholder="Deixe vazio se não lançado"></label>
+    </div>
+    <div class="actions"><button class="primary" id="saveEntry">Salvar lançamento</button><button class="secondary" id="clearForm">Limpar campos</button></div>
+    <p class="note">A senha ADM controla somente a abertura desta área no HTML. As permissões do banco foram configuradas separadamente conforme solicitado.</p>
+    <div class="table-wrap"><table><thead><tr><th>Município</th><th>Data</th><th>Benef.</th><th>Fiscaliz.</th><th>Desc.</th><th>Recapt.</th><th>Ação</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<section id="comparisonPage" class="comparison-page hidden">
+  <div class="comparison-top"><div><h2>Histórico e comparação de operações</h2><p class="sub">Compare os resultados de duas operações. Esta página é somente para consulta.</p></div><button class="secondary" id="closeComparisonPage" type="button">Voltar ao painel</button></div>
+  <div class="admin-grid"><label>Primeira operação<select id="pageCompareA"></select></label><label>Segunda operação<select id="pageCompareB"></select></label></div>
+  <div class="actions"><button class="primary" id="pageRunComparison" type="button">Comparar operações</button></div>
+  <p class="note" id="pageComparisonStatus" aria-live="polite">Selecione duas operações.</p>
+  <div id="pageComparisonChart" class="comparison-chart"></div><div class="table-wrap"><table><thead><tr><th>Indicador</th><th id="pageHeadA">Operação 1</th><th id="pageHeadB">Operação 2</th><th>Diferença</th><th>Variação</th></tr></thead><tbody id="pageComparisonRows"><tr><td colspan="5">Selecione duas operações e toque em Comparar operações.</td></tr></tbody></table></div>
+</section>
+
+<footer>33º BPM/I · Painel conectado ao Supabase</footer>
+<div class="modal hidden" id="loginModal"><div class="modalbox"><h2>Acesso administrativo</h2><p class="sub">Digite a senha para abrir os lançamentos.</p><label for="password">Senha</label><input id="password" type="password" placeholder="Senha de administrador"><div class="actions"><button class="primary" id="login">Entrar</button><button class="secondary" id="cancelLogin">Cancelar</button></div><p class="note" id="loginMsg" aria-live="polite"></p></div></div>
+
+<script>
+/* Configuração pública do projeto Supabase */
+const SUPABASE_URL = "https://rsleylqsyylduabbulue.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OsPHzgnCBCGjb5iMzWvI2w_e_9UsPLv";
+
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("pt-BR");
+const pct=(n,b)=>b?Number(n||0)/b*100:0;
+const percent=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
+const sum=(arr,key)=>arr.reduce((s,x)=>s+(Number(x[key])||0),0);
+let MUNICIPIOS=[];
+let entries=[];
+let OPERACOES=[];
+let operationBases=[];
+let activeOperationId=null;
+let selectedDate="TODOS";
+let editingId=null;
+const metricMap={benef:"beneficiarios",fisc:"fiscalizacoes",desc:"descumprimentos",rec:"recapturados"};
+
+async function api(path, options={}){
+  const response=await fetch(SUPABASE_URL+"/rest/v1/"+path,{
+    ...options,
+    headers:{
+      "apikey":SUPABASE_KEY,
+      "Authorization":"Bearer "+SUPABASE_KEY,
+      "Content-Type":"application/json",
+      "Accept":"application/json",
+      ...(options.headers||{})
+    }
+  });
+  const body=await response.text();
+  if(!response.ok) throw new Error(body||("Erro HTTP "+response.status));
+  return body?JSON.parse(body):null;
+}
+function dateBR(d){return d?d.split("-").reverse().join("/"):"—";}
+function latestBase(cityId, throughDate=null){
+  const a=entries.filter(x=>String(x.municipio_id)===String(cityId)&&x.beneficiarios!==null&&(!throughDate||x.data_operacao<=throughDate)).sort((x,y)=>y.data_operacao.localeCompare(x.data_operacao));
+  return Number(operationBases.find(m=>String(m.municipio_id)===String(cityId))?.beneficiarios)||0;
+}
+function cityRows(cityId){
+  const cities=cityId==="Todos"?MUNICIPIOS:MUNICIPIOS.filter(m=>String(m.id)===String(cityId));
+  return cities.map(m=>{
+    const all=entries.filter(x=>String(x.municipio_id)===String(m.id)&&Number(x.operacao_id)===Number(activeOperationId));
+    const records=selectedDate==="TODOS"?all:all.filter(x=>x.data_operacao<=selectedDate);
+    const base=selectedDate==="TODOS"?latestBase(m.id):latestBase(m.id,selectedDate);
+    return {id:m.id,municipio:m.nome,benef:base,fisc:sum(records,"fiscalizacoes"),desc:sum(records,"descumprimentos"),rec:sum(records,"recapturados"),has:records.length>0};
+  });
+}
+async function loadData(){
+  $("lastUpdate").textContent="Sincronizando...";
+  try{
+    const [cities,ops]=await Promise.all([
+      api("municipios?select=id,nome,ativo,beneficiarios&ativo=eq.true&order=nome.asc"),
+      api("operacoes?select=*&order=ano.desc,mes.desc")
+    ]);
+    MUNICIPIOS=cities||[];
+    OPERACOES=ops||[];
+    if(!activeOperationId || !OPERACOES.some(o=>Number(o.id)===Number(activeOperationId))){
+      const current=OPERACOES.find(o=>Number(o.ano)===2026&&Number(o.mes)===12) || OPERACOES.find(o=>o.status==="ativa") || OPERACOES[0];
+      activeOperationId=current?Number(current.id):null;
+    }
+    refreshOperationOptions();
+    refreshPageComparisonOptions();
+    if(activeOperationId){
+      const [launches,bases]=await Promise.all([
+        api("lancamentos?select=*&operacao_id=eq."+activeOperationId+"&order=data_operacao.asc"),
+        api("operacao_municipios?select=*&operacao_id=eq."+activeOperationId)
+      ]);
+      entries=launches||[];operationBases=bases||[];
+    }else{entries=[];operationBases=[];}
+    refreshMunicipioOptions();
+    renderTabs();
+    render();
+    $("lastUpdate").textContent="Sincronizado com Supabase · "+new Date().toLocaleString("pt-BR");
+  }catch(err){
+    console.error(err);
+    $("lastUpdate").textContent="Falha na conexão com Supabase";
+    alert("Não foi possível carregar os dados do Supabase. Verifique a conexão e as permissões. Detalhe: "+err.message);
+  }
+}
+function refreshMunicipioOptions(){
+  const old=$("municipioFiltro").value;
+  $("municipioFiltro").innerHTML='<option value="Todos">Todos os municípios</option>'+MUNICIPIOS.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join("");
+  $("municipioFiltro").value=[...$("municipioFiltro").options].some(o=>o.value===old)?old:"Todos";
+  $("editMunicipio").innerHTML=MUNICIPIOS.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join("");
+}
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function drawDailyChart(){
+ const canvas=$("dailyChart"),ctx=canvas.getContext("2d");
+ const selected=$("municipioFiltro").value;
+ const dates=[...new Set(entries.filter(x=>selected==="Todos"||String(x.municipio_id)===String(selected)).map(x=>x.data_operacao))].sort();
+ const labels=dates.slice(-12),metric=$("chartMetric").value;
+ const series=[{key:"fiscalizacoes",color:"#55c99b"},{key:"descumprimentos",color:"#f0bd55"},{key:"recapturados",color:"#ef8297"}].filter(s=>metric==="all"||metric===({fisc:"fiscalizacoes",desc:"descumprimentos",rec:"recapturados"}[metric]));
+ const width=canvas.width,height=canvas.height,pad={l:42,r:18,t:22,b:48};
+ ctx.clearRect(0,0,width,height);ctx.font="14px Arial";ctx.fillStyle="#aebbd0";ctx.strokeStyle="#34465e";
+ const vals=[];labels.forEach(d=>series.forEach(s=>{const a=entries.filter(x=>x.data_operacao===d&&(selected==="Todos"||String(x.municipio_id)===String(selected))&&x[s.key]!==null);if(a.length)vals.push(sum(a,s.key));}));
+ const max=Math.max(1,...vals),step=max<=5?1:Math.ceil(max/4),top=Math.ceil(max/step)*step,plotH=height-pad.t-pad.b,plotW=width-pad.l-pad.r;
+ for(let i=0;i<=4;i++){const y=pad.t+plotH*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(width-pad.r,y);ctx.stroke();ctx.fillText(String(Math.round(top*(1-i/4))),5,y+4);}
+ const groupW=labels.length?plotW/labels.length:plotW,barW=Math.max(7,Math.min(22,groupW/(series.length+1)));
+ labels.forEach((d,i)=>{
+  series.forEach((s,j)=>{
+   const a=entries.filter(x=>x.data_operacao===d&&(selected==="Todos"||String(x.municipio_id)===String(selected))&&x[s.key]!==null);
+   if(!a.length)return;
+   const v=sum(a,s.key),h=v/top*plotH,x=pad.l+i*groupW+groupW/2+(j-(series.length-1)/2)*(barW+4)-barW/2,y=pad.t+plotH-h;
+   ctx.fillStyle=s.color;ctx.fillRect(x,y,barW,h);ctx.fillStyle="#edf3fb";ctx.textAlign="center";ctx.font="12px Arial";if(v>0)ctx.fillText(String(v),x+barW/2,Math.max(13,y-5));
+  });
+  ctx.fillStyle="#aebbd0";ctx.textAlign="center";ctx.font="12px Arial";ctx.fillText(dateBR(d).slice(0,5),pad.l+i*groupW+groupW/2,height-18);
+ });
+ if(!labels.length){ctx.fillStyle="#aebbd0";ctx.textAlign="center";ctx.font="15px Arial";ctx.fillText("Aguardando lançamentos diários",width/2,height/2);}
+}
+function render(){
+ const selected=$("municipioFiltro").value,rows=cityRows(selected),chosen=rows.filter(x=>x.has||x.benef>0);
+ const base=sum(chosen,"benef"),fisc=sum(chosen,"fisc"),desc=sum(chosen,"desc"),rec=sum(chosen,"rec");
+ $("scopeText").textContent=selected==="Todos"?"Todos os municípios":(MUNICIPIOS.find(m=>String(m.id)===String(selected))?.nome||"Município");
+ $("benefTotal").textContent=fmt(base);$("fiscTotal").textContent=fmt(fisc);$("descTotal").textContent=fmt(desc);$("recTotal").textContent=fmt(rec);
+ $("fiscPct").textContent=percent(pct(fisc,base))+" da base";$("descPct").textContent=percent(pct(desc,base))+" da base";$("recPct").textContent=percent(pct(rec,base))+" da base";
+ $("periodo").textContent=selectedDate==="TODOS"?"Resultado acumulado de todos os dias":"Resultado do dia: "+dateBR(selectedDate);
+ $("ranking").innerHTML=rows.map(r=>{const p=pct(r.fisc,r.benef),color=p<50?"var(--red)":p<80?"var(--yellow)":p<100?"var(--blue)":"var(--green)";return `<tr><td>${escapeHtml(r.municipio)}</td><td>${fmt(r.fisc)}</td><td><div class="barline"><i style="width:${Math.min(p/157*100,100)}%;background:${color}"></i></div><small>${percent(p)}</small></td><td><span class="status">${r.has?"Com lançamento":"Sem lançamento"}</span></td></tr>`;}).join("");
+ $("details").innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.municipio)}</td><td>${r.benef?fmt(r.benef):"—"}</td><td>${r.has?fmt(r.fisc):"—"}</td><td>${r.has?fmt(r.desc):"—"}</td><td>${r.has?fmt(r.rec):"—"}</td><td>${r.benef?percent(pct(r.fisc,r.benef)):"—"}</td><td><span class="status">${r.has?"Parcial":"Sem lançamento"}</span></td></tr>`).join("");
+ renderAdmin();drawDailyChart();
+}
+function renderTabs(){
+ const dates=[...new Set(entries.map(x=>x.data_operacao))].sort((a,b)=>b.localeCompare(a));
+ $("tabs").innerHTML=`<button class="${selectedDate==="TODOS"?"active":""}" data-date="TODOS">TOTAL</button>`+dates.map(d=>`<button class="${selectedDate===d?"active":""}" data-date="${d}">${dateBR(d).slice(0,5)}</button>`).join("");
+ $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{selectedDate=b.dataset.date;$("dataFiltro").value=selectedDate==="TODOS"?"":selectedDate;$("editData").value=selectedDate==="TODOS"?new Date().toISOString().slice(0,10):selectedDate;renderTabs();render();renderAdmin();});
+}
+function renderAdmin(){
+ // Na visão TOTAL, exibe uma única linha por município com os indicadores somados.
+ // Ao selecionar uma data nas abas superiores, exibe somente o lançamento daquele dia,
+ // permitindo editar ou excluir o registro diário sem confundir o acumulado.
+ let rows=[];
+ if(selectedDate==="TODOS"){
+  rows=MUNICIPIOS.map(m=>{
+   const records=entries.filter(x=>String(x.municipio_id)===String(m.id));
+   if(!records.length)return null;
+   const latest=records.slice().sort((a,b)=>b.data_operacao.localeCompare(a.data_operacao))[0];
+   return {municipio:m.nome,data:"Acumulado",benef:latestBase(m.id),fisc:sum(records,"fiscalizacoes"),desc:sum(records,"descumprimentos"),rec:sum(records,"recapturados"),actions:'<small>Selecione um dia nas abas acima para editar</small>'};
+  }).filter(Boolean);
+ }else{
+  rows=entries.filter(x=>x.data_operacao===selectedDate).map(x=>{
+   const city=MUNICIPIOS.find(m=>String(m.id)===String(x.municipio_id));
+   return {municipio:city?.nome||"Município removido",data:dateBR(x.data_operacao),benef:x.beneficiarios??"—",fisc:x.fiscalizacoes??"—",desc:x.descumprimentos??"—",rec:x.recapturados??"—",actions:`<button class="secondary" onclick="editEntry(${x.id})">Editar</button> <button class="secondary" onclick="deleteEntry(${x.id})">Excluir</button>`};
+  }).sort((a,b)=>a.municipio.localeCompare(b.municipio,"pt-BR"));
+ }
+ $("adminRows").innerHTML=rows.map(x=>`<tr><td>${escapeHtml(x.municipio)}</td><td>${x.data}</td><td>${x.benef}</td><td>${fmt(x.fisc)}</td><td>${fmt(x.desc)}</td><td>${fmt(x.rec)}</td><td>${x.actions}</td></tr>`).join("");
+ if(!rows.length)$("adminRows").innerHTML=`<tr><td colspan="7">Nenhum lançamento nesta visualização.</td></tr>`;
+ $("municipioRows").innerHTML=MUNICIPIOS.map(m=>`<tr><td>${escapeHtml(m.nome)}</td><td>${fmt(m.beneficiarios||0)}</td><td><button class="secondary" onclick="editBeneficiarios(${m.id})">Alterar base</button> <button class="secondary" onclick="renameMunicipio(${m.id})">Renomear</button></td></tr>`).join("");
+}
+function renderComparisonChart(containerId,opA,opB,a,b){
+ const host=$(containerId);
+ const items=[["Beneficiários","benef"],["Fiscalizações","fisc"],["Descumprimentos","desc"],["Recapturados","rec"]];
+ host.innerHTML=items.map(([label,key])=>{
+  const av=Number(a[key]||0),bv=Number(b[key]||0),max=Math.max(av,bv,1);
+  const pctA=(av/max)*100,pctB=(bv/max)*100,diff=bv-av;
+  const direction=diff>0?`<span style="color:#59c9a2">▲ Aumentou ${fmt(Math.abs(diff))}</span>`:diff<0?`<span style="color:#e58a9a">▼ Diminuiu ${fmt(Math.abs(diff))}</span>`:`<span>＝ Sem alteração</span>`;
+  return `<div class="compare-metric"><strong>${label}</strong><div class="compare-bars"><span>${escapeHtml(opA)}</span><div class="compare-track"><div class="compare-fill a" style="width:${pctA}%"></div></div><b>${fmt(av)}</b></div><div class="compare-bars"><span>${escapeHtml(opB)}</span><div class="compare-track"><div class="compare-fill b" style="width:${pctB}%"></div></div><b>${fmt(bv)}</b></div><div class="compare-direction">${direction}</div></div>`;
+ }).join("");
+}
+async function compareOperations(){
+ const idA=Number($("compareOperationA").value),idB=Number($("compareOperationB").value);
+ const opA=OPERACOES.find(o=>Number(o.id)===idA),opB=OPERACOES.find(o=>Number(o.id)===idB);
+ if(!opA||!opB){alert("Selecione as duas operações.");return;}
+ if(idA===idB){alert("Escolha duas operações diferentes.");return;}
+ const status=$("comparisonStatus"),button=$("runComparison");status.textContent="Consultando os dados das duas operações...";button.disabled=true;
+ try{
+  const [launchA,basesA,launchB,basesB]=await Promise.all([
+   api("lancamentos?select=*&operacao_id=eq."+idA),api("operacao_municipios?select=*&operacao_id=eq."+idA),
+   api("lancamentos?select=*&operacao_id=eq."+idB),api("operacao_municipios?select=*&operacao_id=eq."+idB)
+  ]);
+  const totals=(launches,bases)=>({benef:sum(bases||[],"beneficiarios"),fisc:sum(launches||[],"fiscalizacoes"),desc:sum(launches||[],"descumprimentos"),rec:sum(launches||[],"recapturados")});
+  const a=totals(launchA,basesA),b=totals(launchB,basesB);
+  renderComparisonChart("comparisonChart",opA.nome,opB.nome,a,b);
+  $("comparisonHeadA").textContent=opA.nome;$("comparisonHeadB").textContent=opB.nome;
+  const labels=[["Beneficiários","benef"],["Fiscalizações","fisc"],["Descumprimentos","desc"],["Recapturados","rec"]];
+  $("comparisonRows").innerHTML=labels.map(([label,key])=>{const av=a[key],bv=b[key],diff=bv-av;const variation=av===0?(bv===0?"0,0%":"—"):((diff/av)*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";return `<tr><td>${label}</td><td>${fmt(av)}</td><td>${fmt(bv)}</td><td>${diff>0?"+":""}${fmt(diff)}</td><td>${variation}</td></tr>`;}).join("");
+  status.textContent="Comparação concluída. Diferença = segunda operação menos primeira.";
+ }catch(err){console.error(err);status.textContent="Não foi possível comparar: "+err.message;}
+ finally{button.disabled=false;}
+}
+function refreshComparisonOptions(){
+ const options=OPERACOES.map(o=>`<option value="${o.id}">${escapeHtml(o.nome)}</option>`).join("");
+ $("compareOperationA").innerHTML=options||'<option value="">Nenhuma operação</option>';
+ $("compareOperationB").innerHTML=options||'<option value="">Nenhuma operação</option>';
+ if(OPERACOES.length>1){$("compareOperationA").value=String(OPERACOES[1].id);$("compareOperationB").value=String(OPERACOES[0].id);}
+ else if(OPERACOES.length){$("compareOperationA").value=String(OPERACOES[0].id);$("compareOperationB").value=String(OPERACOES[0].id);}
+}
+function refreshOperationOptions(){
+ $("operacaoFiltro").innerHTML=OPERACOES.length?OPERACOES.map(o=>`<option value="${o.id}">${escapeHtml(o.nome)}${o.status==="encerrada"?" · Encerrada":""}</option>`).join(""):`<option value="">Nenhuma operação cadastrada</option>`;
+ if(activeOperationId)$("operacaoFiltro").value=String(activeOperationId);
+ $("operacaoRows").innerHTML=OPERACOES.map(o=>`<tr><td>${escapeHtml(o.nome)}</td><td>${o.ano}</td><td>${o.mes}</td><td><span class="status">${escapeHtml(o.status||"ativa")}</span></td><td>${Number(o.id)===Number(activeOperationId)?"<strong>Selecionada</strong>":`<button class="secondary" onclick="selectOperation(${o.id})">Abrir</button>`} <button class="danger" onclick="deleteOperation(${o.id})">Excluir</button></td></tr>`).join("");
+}
+async function selectOperation(id){
+ activeOperationId=Number(id);selectedDate="TODOS";$("dataFiltro").value="";await loadData();
+}
+async function deleteOperation(id){
+ const op=OPERACOES.find(o=>Number(o.id)===Number(id));
+ if(!op)return;
+ const confirmText=`ATENÇÃO: excluir permanentemente a operação "${op.nome}"?\\n\\nTodos os lançamentos e bases de beneficiários vinculados a essa operação serão apagados do Supabase. Essa ação não pode ser desfeita.`;
+ if(!confirm(confirmText))return;
+ if(!confirm(`Confirma pela segunda vez a exclusão definitiva de "${op.nome}"?`))return;
+ try{
+  if(Number(activeOperationId)===Number(id)){
+   const alternative=OPERACOES.find(o=>Number(o.id)!==Number(id));
+   if(!alternative){alert("Crie ou selecione outra operação antes de excluir a única operação existente.");return;}
+   activeOperationId=Number(alternative.id);
+  }
+  await api("lancamentos?operacao_id=eq."+Number(id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+  await api("operacao_municipios?operacao_id=eq."+Number(id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+  await api("operacoes?id=eq."+Number(id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+  await loadData();
+  alert("Operação excluída. As demais operações foram preservadas.");
+ }catch(e){alert("Não foi possível excluir a operação: "+e.message+". Verifique se os registros vinculados foram preservados.");}
+}
+async function createOperation(){
+ const name=$("newOperacaoNome").value.trim(),year=Number($("newOperacaoAno").value),month=Number($("newOperacaoMes").value);
+ if(!name||!Number.isInteger(year)||year<2026||!Number.isInteger(month)||month<1||month>12){alert("Informe nome, ano e mês válidos.");return;}
+ if(OPERACOES.some(o=>Number(o.ano)===year&&Number(o.mes)===month)){alert("Já existe uma operação cadastrada para esse ano e mês.");return;}
+ try{
+  const created=await api("operacoes",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({nome:name,ano:year,mes:month,status:"ativa"})});
+  const op=created?.[0];if(!op)throw new Error("O Supabase não retornou a operação criada.");
+  const snapshots=MUNICIPIOS.map(m=>({operacao_id:op.id,municipio_id:m.id,beneficiarios:Number(m.beneficiarios)||0}));
+  if(snapshots.length)await api("operacao_municipios",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify(snapshots)});
+  $("newOperacaoNome").value="";$("newOperacaoAno").value="";$("newOperacaoMes").value="";
+  activeOperationId=Number(op.id);selectedDate="TODOS";$("dataFiltro").value="";await loadData();
+  alert("Operação criada. A base de beneficiários foi copiada para esta operação; os lançamentos começam vazios.");
+ }catch(e){alert("Erro ao criar operação: "+e.message);}
+}
+async function addMunicipio(){
+ if(!activeOperationId){alert("Selecione uma operação antes de cadastrar município.");return;}
+ const nome=$("newMunicipio").value.trim().replace(/\s+/g," ");
+ const beneficiarios=$("newBeneficiarios").value.trim();
+ if(!nome){alert("Digite o nome do município.");return;}
+ if(beneficiarios===""||!Number.isInteger(Number(beneficiarios))||Number(beneficiarios)<0){alert("Informe uma quantidade válida de beneficiários.");return;}
+ if(MUNICIPIOS.some(m=>m.nome.toLocaleLowerCase("pt-BR")===nome.toLocaleLowerCase("pt-BR"))){alert("Esse município já está cadastrado.");return;}
+ try{const created=await api("municipios",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({nome,ativo:true,beneficiarios:Number(beneficiarios)})});if(created?.[0]?.id)await api("operacao_municipios",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({operacao_id:activeOperationId,municipio_id:created[0].id,beneficiarios:Number(beneficiarios)})});$("newMunicipio").value="";$("newBeneficiarios").value="";await loadData();alert("Município cadastrado com a base de beneficiários.");}
+ catch(e){alert("Erro ao cadastrar município: "+e.message);}
+}
+async function editBeneficiarios(id){
+ if(!activeOperationId){alert("Selecione uma operação antes de alterar a base.");return;}
+ const m=MUNICIPIOS.find(x=>String(x.id)===String(id));if(!m)return;
+ const value=prompt("Informe a nova quantidade de beneficiários para "+m.nome+":",String(m.beneficiarios??0));
+ if(value===null)return;
+ if(value.trim()===""||!Number.isInteger(Number(value))||Number(value)<0){alert("Quantidade inválida.");return;}
+ try{await api("municipios?id=eq."+id,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({beneficiarios:Number(value)})});await api("operacao_municipios?operacao_id=eq."+activeOperationId+"&municipio_id=eq."+id,{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({operacao_id:activeOperationId,municipio_id:Number(id),beneficiarios:Number(value)})});await loadData();alert("Base de beneficiários atualizada.");}
+ catch(e){alert("Erro ao atualizar beneficiários: "+e.message);}
+}
+async function renameMunicipio(id){
+ const m=MUNICIPIOS.find(x=>x.id===id);if(!m)return;
+ const nome=prompt("Novo nome do município:",m.nome);if(nome===null)return;
+ const clean=nome.trim().replace(/\s+/g," ");if(!clean){alert("Nome inválido.");return;}
+ try{await api("municipios?id=eq."+id,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({nome:clean})});await loadData();}
+ catch(e){alert("Erro ao renomear: "+e.message);}
+}
+async function removeMunicipio(id){
+ const m=MUNICIPIOS.find(x=>x.id===id);if(!m)return;
+ if(!confirm(`Apagar ${m.nome} e todos os lançamentos vinculados? Essa ação não poderá ser desfeita.`))return;
+ try{
+  await api("lancamentos?municipio_id=eq."+id,{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+  await api("municipios?id=eq."+id,{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+  await loadData();alert("Município e lançamentos excluídos.");
+ }catch(e){alert("Erro ao excluir município: "+e.message);}
+}
+function clearForm(){editingId=null;["editFisc","editDesc","editRec"].forEach(id=>$(id).value="");$("saveEntry").textContent="Salvar lançamento";}
+function editEntry(id){
+ const x=entries.find(e=>Number(e.id)===Number(id));if(!x)return;
+ editingId=x.id;$("editMunicipio").value=String(x.municipio_id);$("editData").value=x.data_operacao;
+$("editFisc").value=x.fiscalizacoes??"";$("editDesc").value=x.descumprimentos??"";$("editRec").value=x.recapturados??"";
+ $("saveEntry").textContent="Atualizar lançamento";window.scrollTo({top:$("adminPanel").offsetTop,behavior:"smooth"});
+}
+async function deleteEntry(id){
+ if(!confirm("Excluir este lançamento?"))return;
+ try{await api("lancamentos?id=eq."+id,{method:"DELETE",headers:{"Prefer":"return=minimal"}});await loadData();alert("Lançamento excluído.");}
+ catch(e){alert("Erro ao excluir lançamento: "+e.message);}
+}
+async function saveEntry(){
+ if(!activeOperationId){alert("Selecione uma operação antes de salvar.");return;}
+ const municipio_id=Number($("editMunicipio").value),data_operacao=$("editData").value;
+ if(!municipio_id){alert("Cadastre ou selecione um município.");return;}
+ if(!data_operacao){alert("Informe a data.");return;}
+ const raw={fiscalizacoes:$("editFisc").value,descumprimentos:$("editDesc").value,recapturados:$("editRec").value};
+ const payload={operacao_id:activeOperationId,municipio_id,data_operacao};
+ for(const [k,v] of Object.entries(raw)){
+  if(v!==""&&(!Number.isInteger(Number(v))||Number(v)<0)){alert("Informe números inteiros iguais ou maiores que zero.");return;}
+  payload[k]=v===""?null:Number(v);
+ }
+ try{
+  if(editingId){
+   await api("lancamentos?id=eq."+editingId,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify(payload)});
+  }else{
+   await api("lancamentos?on_conflict=operacao_id,municipio_id,data_operacao",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(payload)});
+  }
+  selectedDate=data_operacao;$("dataFiltro").value=data_operacao;clearForm();await loadData();alert("Lançamento salvo e sincronizado com o Supabase.");
+ }catch(e){alert("Erro ao salvar lançamento: "+e.message);}
+}
+$("dataFiltro").value="";$("editData").value=new Date().toISOString().slice(0,10);
+$("dataFiltro").onchange=e=>{selectedDate=e.target.value||"TODOS";renderTabs();render();renderAdmin();};
+$("openAdmin").onclick=()=>{$("loginModal").classList.remove("hidden");$("password").value="";$("password").focus();};
+$("cancelLogin").onclick=()=>$("loginModal").classList.add("hidden");
+$("openHistory").onclick=()=>{
+  $("adminPanel").classList.add("hidden");
+  $("loginModal").classList.add("hidden");
+  document.querySelector("main").classList.add("hidden");
+  document.querySelector("footer").classList.add("hidden");
+  $("comparisonPage").classList.remove("hidden");
+  refreshPageComparisonOptions();
+  if(OPERACOES.length<2){
+    $("pageComparisonStatus").textContent="É necessário ter pelo menos duas operações cadastradas para comparar.";
+  }else{
+    $("pageComparisonStatus").textContent="Selecione duas operações e toque em Comparar operações.";
+  }
+  window.scrollTo(0,0);
+};
+function refreshPageComparisonOptions(){
+ const options=OPERACOES.map(o=>`<option value="${o.id}">${escapeHtml(o.nome)}</option>`).join("")||'<option value="">Nenhuma operação cadastrada</option>';
+ $("pageCompareA").innerHTML=options;$("pageCompareB").innerHTML=options;
+ if(OPERACOES.length>1){$("pageCompareA").value=String(OPERACOES[1].id);$("pageCompareB").value=String(OPERACOES[0].id);}
+ else if(OPERACOES.length){$("pageCompareA").value=String(OPERACOES[0].id);$("pageCompareB").value=String(OPERACOES[0].id);}
+}
+async function runPageComparison(){
+ const pageA=$("pageCompareA").value,pageB=$("pageCompareB").value;
+ const a=$("compareOperationA"),b=$("compareOperationB");
+ if(!pageA||!pageB){$("pageComparisonStatus").textContent="Selecione as duas operações.";return;}
+ if(pageA===pageB){$("pageComparisonStatus").textContent="Escolha duas operações diferentes.";return;}
+ // Os seletores administrativos são a origem usada pela rotina compartilhada.
+ // Sincroniza também as opções, para evitar que value fique vazio no SPCK/mobile.
+ const options=OPERACOES.map(o=>`<option value="${o.id}">${escapeHtml(o.nome)}</option>`).join("");
+ a.innerHTML=options;b.innerHTML=options;
+ a.value=pageA;b.value=pageB;
+ $("pageComparisonStatus").textContent="Consultando as duas operações...";
+ try{
+  await compareOperations();
+  $("pageHeadA").textContent=$("comparisonHeadA").textContent;
+  $("pageHeadB").textContent=$("comparisonHeadB").textContent;
+  $("pageComparisonRows").innerHTML=$("comparisonRows").innerHTML;
+  $("pageComparisonChart").innerHTML=$("comparisonChart").innerHTML;
+  $("pageComparisonStatus").textContent=$("comparisonStatus").textContent;
+ }catch(err){
+  console.error(err);
+  $("pageComparisonStatus").textContent="Falha ao comparar: "+(err.message||err);
+ }
+}
+$("pageRunComparison").onclick=runPageComparison;
+$("closeComparisonPage").onclick=()=>{
+  $("comparisonPage").classList.add("hidden");
+  document.querySelector("main").classList.remove("hidden");
+  document.querySelector("footer").classList.remove("hidden");
+  window.scrollTo(0,0);
+};
+$("login").onclick=()=>{if($("password").value==="admin33"){$("loginModal").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("loginMsg").textContent="";if(openHistoryAfterLogin){openHistoryAfterLogin=false;$("tabOperacoes").click();}else $("tabLancamentos").click();renderAdmin();}else $("loginMsg").textContent="Senha incorreta. Tente novamente.";};
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("login").click();});
+
+$("tabMunicipios").onclick=()=>{ $("adminViewMunicipios").classList.remove("hidden"); $("adminViewLancamentos").classList.add("hidden"); $("tabMunicipios").className="primary"; $("tabLancamentos").className="secondary"; renderAdmin(); };
+$("tabLancamentos").onclick=()=>{ $("adminViewLancamentos").classList.remove("hidden"); $("adminViewMunicipios").classList.add("hidden"); $("adminViewOperacoes").classList.add("hidden"); $("tabLancamentos").className="primary"; $("tabMunicipios").className="secondary"; $("tabOperacoes").className="secondary"; refreshMunicipioOptions(); renderAdmin(); };
+$("tabOperacoes").onclick=()=>{ $("adminViewOperacoes").classList.remove("hidden"); $("adminViewMunicipios").classList.add("hidden"); $("adminViewLancamentos").classList.add("hidden"); $("tabOperacoes").className="primary"; $("tabMunicipios").className="secondary"; $("tabLancamentos").className="secondary"; refreshOperationOptions(); refreshComparisonOptions(); };
+$("tabMunicipios").onclick=()=>{ $("adminViewMunicipios").classList.remove("hidden"); $("adminViewLancamentos").classList.add("hidden"); $("adminViewOperacoes").classList.add("hidden"); $("tabMunicipios").className="primary"; $("tabLancamentos").className="secondary"; $("tabOperacoes").className="secondary"; renderAdmin(); };
+$("addMunicipio").onclick=addMunicipio;$("createOperacao").onclick=createOperation;$("runComparison").onclick=compareOperations;$("operacaoFiltro").onchange=e=>selectOperation(e.target.value);$("closeAdmin").onclick=()=>$("adminPanel").classList.add("hidden");
+$("clearForm").onclick=clearForm;$("saveEntry").onclick=saveEntry;
+$("municipioFiltro").onchange=render;$("chartMetric").onchange=drawDailyChart;
+$("refreshData").onclick=loadData;$("printPdf").onclick=()=>window.print();
+$("backupData").onclick=()=>{
+ const payload={sistema:"33º BPM/I",exportadoEm:new Date().toISOString(),operacao:OPERACOES.find(o=>Number(o.id)===Number(activeOperationId)),municipios:MUNICIPIOS,bases:operationBases,lancamentos:entries};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="backup_33bpmi_"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+};
+loadData();
+</script>
+</body>
+</html>
